@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Property Jodo | Rent Tracker{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h2 class="h5 mb-0">Nayi Property Jodo</h2>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                                <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Property Save Karein</button>
+                        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Dashboard</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h2 class="h5 mb-0">Aapki Properties</h2>
+                <a href="{% url 'tenant_add' %}" class="btn btn-sm btn-outline-primary">+ Tenant Jodo</a>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    {% for prop in properties %}
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-semibold">{{ prop.name }}</span>
+                                {% if prop.late_fee_per_day > 0 %}
+                                    <span class="badge bg-light text-danger border">Late fee: ₹{{ prop.late_fee_per_day }}/din</span>
+                                {% endif %}
+                            </div>
+                            <div class="small text-muted">{{ prop.address }}</div>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted text-center py-4">
+                            Abhi koi property add nahi ki gayi hai.
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

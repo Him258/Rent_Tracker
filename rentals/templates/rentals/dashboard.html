@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Rent Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Rent Dashboard</h1>
+        <p class="text-muted mb-0">Mahina: <strong>{{ selected_month|date:"F Y" }}</strong></p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#howToUseModal">? Guide</button>
+        <a href="{% url 'property_add' %}" class="btn btn-outline-primary">+ Property Jodo</a>
+        <a href="{% url 'tenant_add' %}" class="btn btn-primary">+ Naya Tenant Jodo</a>
+    </div>
+</div>
+
+<form method="get" class="card card-body shadow-sm mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label for="month" class="form-label">Mahina Chunein</label>
+            <input type="month" id="month" name="month" class="form-control" value="{{ month_value }}">
+        </div>
+        <div class="col-md-4">
+            <label for="status" class="form-label">Status Filter</label>
+            <select id="status" name="status" class="form-select">
+                <option value="" {% if not status_filter %}selected{% endif %}>Sabhi</option>
+                <option value="Overdue" {% if status_filter == 'Overdue' %}selected{% endif %}>Overdue</option>
+                <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                <option value="Partial" {% if status_filter == 'Partial' %}selected{% endif %}>Partial</option>
+                <option value="Paid" {% if status_filter == 'Paid' %}selected{% endif %}>Paid</option>
+            </select>
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-dark flex-grow-1">Dekho</button>
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-primary shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase small mb-1">Total Rent</h6>
+                <p class="fs-3 fw-bold text-primary mb-0">₹{{ total_rent }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-success shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase small mb-1">Mila</h6>
+                <p class="fs-3 fw-bold text-success mb-0">₹{{ total_paid }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-warning shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase small mb-1">Baaki</h6>
+                <p class="fs-3 fw-bold text-warning mb-0">₹{{ total_balance }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-danger shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase small mb-1">Overdue ({{ overdue_count }})</h6>
+                <p class="fs-3 fw-bold text-danger mb-0">₹{{ overdue_amount }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card border-info shadow-sm h-100">
+            <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                <h2 class="h6 mb-0 text-info-emphasis">Is Hafte Due (Agle 7 Din)</h2>
+                <span class="badge bg-info text-dark">{{ due_this_week|length }}</span>
+            </div>
+            <div class="card-body p-0">
+                {% if due_this_week %}
+                    <ul class="list-group list-group-flush">
+                        {% for item in due_this_week %}
+                            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <a href="{% url 'tenant_detail' item.tenant.pk %}" class="fw-semibold text-decoration-none">{{ item.tenant.name }}</a>
+                                    <span class="text-muted small">(Room {{ item.tenant.room_no }})</span>
+                                    <div class="small">
+                                        Due: {{ item.due_date|date:"d M Y" }}
+                                        — <span class="{{ item.due_label_class }}">{{ item.due_label }}</span>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center gap-1">
+                                    <span class="fw-semibold text-danger me-1">₹{{ item.balance }}</span>
+                                    <a href="{% url 'take_payment' item.pk %}" class="btn btn-sm btn-primary">Payment lo</a>
+                                    <a href="{{ item.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success">Reminder bhejo</a>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="p-3 text-muted small">Agle 7 din mein koi rent due nahi hai.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-warning shadow-sm h-100">
+            <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                <h2 class="h6 mb-0 text-warning-emphasis">Agreement Alerts (30 Din Mein Khatam)</h2>
+                <span class="badge bg-warning text-dark">{{ agreement_alerts|length }}</span>
+            </div>
+            <div class="card-body p-0">
+                {% if agreement_alerts %}
+                    <ul class="list-group list-group-flush">
+                        {% for t in agreement_alerts %}
+                            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <a href="{% url 'tenant_detail' t.pk %}" class="fw-semibold text-decoration-none">{{ t.name }}</a>
+                                    <span class="text-muted small">(Room {{ t.room_no }}, {{ t.property.name }})</span>
+                                    <div class="small text-muted">
+                                        Khatam: {{ t.agreement_end_date|date:"d M Y" }}
+                                    </div>
+                                </div>
+                                <div>
+                                    {% if t.agreement_days_left == 0 %}
+                                        <span class="badge bg-danger">Aaj khatam</span>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark">{{ t.agreement_days_left }} din baaki</span>
+                                    {% endif %}
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <div class="p-3 text-muted small">Agle 30 din mein koi agreement khatam nahi ho raha hai.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-0">Kiraye ka Hisab ({{ selected_month|date:"F Y" }})</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Tenant</th>
+                    <th>Room</th>
+                    <th>Due Date</th>
+                    <th>Due</th>
+                    <th>Mila</th>
+                    <th>Baaki</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in payments %}
+                    <tr class="{% if payment.status == 'Overdue' %}table-danger{% endif %}">
+                        <td>
+                            <a href="{% url 'tenant_detail' payment.tenant.pk %}" class="fw-semibold text-decoration-none">{{ payment.tenant.name }}</a>
+                            <div class="small text-muted">{{ payment.tenant.property.name }}</div>
+                        </td>
+                        <td>{{ payment.tenant.room_no }}</td>
+                        <td>
+                            <div>{{ payment.due_date|date:"d M Y" }}</div>
+                            <div class="small {{ payment.due_label_class }}">{{ payment.due_label }}</div>
+                        </td>
+                        <td>
+                            <div>₹{{ payment.amount_due }}</div>
+                            {% if payment.electricity_amount > 0 %}
+                                <div class="small text-muted">Bijli: ₹{{ payment.electricity_amount }}</div>
+                            {% endif %}
+                            {% if payment.late_fee_applied > 0 %}
+                                <div class="small text-danger">Late fee: ₹{{ payment.late_fee_applied }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="text-success fw-semibold">₹{{ payment.amount_paid }}</div>
+                            {% if payment.amount_paid > 0 %}
+                                <div class="small text-muted">{{ payment.payment_mode }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="text-danger fw-semibold">₹{{ payment.balance }}</td>
+                        <td>
+                            {% if payment.status == 'Paid' %}
+                                <span class="badge bg-success">Paid</span>
+                            {% elif payment.status == 'Overdue' %}
+                                <span class="badge bg-danger">Overdue</span>
+                            {% elif payment.status == 'Partial' %}
+                                <span class="badge bg-warning text-dark">Partial</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                {% if payment.status != 'Paid' %}
+                                    <a href="{% url 'take_payment' payment.pk %}" class="btn btn-sm btn-primary">Payment lo</a>
+                                    <a href="{{ payment.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success">Reminder bhejo</a>
+                                {% endif %}
+                                <a href="{% url 'receipt' payment.pk %}" class="btn btn-sm btn-outline-secondary">Receipt</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            {% if not has_properties %}
+                                Abhi koi property nahi bani hai. Shuru karne ke liye <a href="{% url 'property_add' %}">Property Jodo</a> par click karein.
+                            {% elif not has_tenants %}
+                                Abhi koi tenant nahi hai. <a href="{% url 'tenant_add' %}">Naya Tenant Jodo</a> par click karein.
+                            {% else %}
+                                Is mahine ya filter ke liye koi rent record nahi mila.
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

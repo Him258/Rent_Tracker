@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Tenant Delete Confirm | Rent Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger shadow-sm">
+            <div class="card-header bg-danger text-white py-3">
+                <h2 class="h5 mb-0">Tenant Delete Confirm Karein</h2>
+            </div>
+            <div class="card-body">
+                <p class="mb-2">
+                    Kya aap sach mein tenant <strong>{{ tenant.name }}</strong> (Room {{ tenant.room_no }}, {{ tenant.property.name }}) ko delete karna chahte hain?
+                </p>
+                <p class="text-muted small mb-4">
+                    Isse is tenant ke saare purane rent payment records bhi delete ho jayenge.
+                </p>
+                <form method="post" class="d-flex gap-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Haan, Delete Karein</button>
+                    <a href="{% url 'tenant_list' %}" class="btn btn-outline-secondary">Nahi, Wapas Jao</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

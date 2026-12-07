@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Lo | Rent Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center g-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h2 class="h5 mb-0">Payment Lo — {{ payment.tenant.name }}</h2>
+                <span class="badge bg-light text-dark border">{{ payment.receipt_number }}</span>
+            </div>
+            <div class="card-body">
+                <div class="bg-light rounded p-3 mb-4"
+                     id="payment-summary"
+                     data-base-rent="{{ payment.base_rent }}"
+                     data-late-fee="{{ payment.late_fee_applied }}"
+                     data-paid="{{ payment.amount_paid }}">
+                    <div class="row g-2 small">
+                        <div class="col-6"><strong>Property:</strong> {{ payment.tenant.property.name }}</div>
+                        <div class="col-6"><strong>Room No.:</strong> {{ payment.tenant.room_no }}</div>
+                        <div class="col-6"><strong>Mahina:</strong> {{ payment.month|date:"F Y" }}</div>
+                        <div class="col-6"><strong>Due Date:</strong> {{ payment.due_date|date:"d M Y" }}</div>
+                        <div class="col-6"><strong>Base Rent:</strong> ₹{{ payment.base_rent }}</div>
+                        <div class="col-6"><strong>Bijli Bill:</strong> ₹<span id="live-elec">{{ payment.electricity_amount }}</span></div>
+                        <div class="col-6"><strong>Late Fee:</strong> ₹{{ payment.late_fee_applied }}</div>
+                        <div class="col-6"><strong>Total Due:</strong> ₹<span id="live-due">{{ payment.amount_due }}</span></div>
+                        <div class="col-6"><strong>Ab Tak Mila:</strong> <span class="text-success fw-semibold">₹{{ payment.amount_paid }}</span></div>
+                        <div class="col-6"><strong>Baaki:</strong> <span class="text-danger fw-bold">₹<span id="live-balance">{{ payment.balance }}</span></span></div>
+                    </div>
+                </div>
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">{{ form.non_field_errors|striptags }}</div>
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="{{ form.units_used.id_for_label }}" class="form-label">{{ form.units_used.label }}</label>
+                            {{ form.units_used }}
+                            {% if form.units_used.errors %}
+                                <div class="text-danger small mt-1">{{ form.units_used.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-6">
+                            <label for="{{ form.per_unit_rate.id_for_label }}" class="form-label">{{ form.per_unit_rate.label }}</label>
+                            {{ form.per_unit_rate }}
+                            {% if form.per_unit_rate.errors %}
+                                <div class="text-danger small mt-1">{{ form.per_unit_rate.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="{{ form.mode.id_for_label }}" class="form-label">{{ form.mode.label }}</label>
+                            {{ form.mode }}
+                            {% if form.mode.errors %}
+                                <div class="text-danger small mt-1">{{ form.mode.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-6">
+                            <label for="{{ form.date.id_for_label }}" class="form-label">{{ form.date.label }}</label>
+                            {{ form.date }}
+                            {% if form.date.errors %}
+                                <div class="text-danger small mt-1">{{ form.date.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.amount.id_for_label }}" class="form-label">{{ form.amount.label }}</label>
+                        {{ form.amount }}
+                        {% if form.amount.errors %}
+                            <div class="text-danger small mt-1">{{ form.amount.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.note.id_for_label }}" class="form-label">{{ form.note.label }}</label>
+                        {{ form.note }}
+                        {% if form.note.errors %}
+                            <div class="text-danger small mt-1">{{ form.note.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success">Payment Save Karein</button>
+                        <a href="{% url 'dashboard' %}?month={{ payment.month|date:'Y-m' }}" class="btn btn-outline-secondary">Wapas Dashboard</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h2 class="h6 mb-0">Is Mahine Ki Payment History</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Tareekh</th>
+                            <th>Mode</th>
+                            <th>Rakam</th>
+                            <th>Note</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in payment_entries %}
+                            <tr>
+                                <td>{{ entry.date|date:"d M Y" }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ entry.mode }}</span></td>
+                                <td class="text-success fw-semibold">₹{{ entry.amount }}</td>
+                                <td class="small text-muted">{{ entry.note|default:"-" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-3 text-muted small">
+                                    Abhi tak koi payment darj nahi hui hai.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const summary = document.getElementById('payment-summary');
+    const unitsInput = document.getElementById('id_units_used');
+    const rateInput = document.getElementById('id_per_unit_rate');
+    if (!summary || !unitsInput || !rateInput) return;
+
+    const baseRent = parseFloat(summary.dataset.baseRent) || 0;
+    const lateFee = parseFloat(summary.dataset.lateFee) || 0;
+    const paid = parseFloat(summary.dataset.paid) || 0;
+
+    function updateTotals() {
+        const units = parseFloat(unitsInput.value) || 0;
+        const rate = parseFloat(rateInput.value) || 0;
+        const elec = units * rate;
+        const totalDue = baseRent + elec + lateFee;
+        const balance = Math.max(0, totalDue - paid);
+        document.getElementById('live-elec').textContent = elec.toFixed(2);
+        document.getElementById('live-due').textContent = totalDue.toFixed(2);
+        document.getElementById('live-balance').textContent = balance.toFixed(2);
+    }
+
+    unitsInput.addEventListener('input', updateTotals);
+    rateInput.addEventListener('input', updateTotals);
+})();
+</script>
+{% endblock %}

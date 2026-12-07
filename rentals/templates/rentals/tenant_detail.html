@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tenant.name }} | Tenant Detail{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">
+            {{ tenant.name }}
+            {% if tenant.is_active %}
+                <span class="badge bg-success fs-6">Active</span>
+            {% else %}
+                <span class="badge bg-secondary fs-6">Room Khali</span>
+            {% endif %}
+        </h1>
+        <p class="text-muted mb-0">{{ tenant.property.name }} — Room {{ tenant.room_no }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'tenant_list' %}" class="btn btn-outline-secondary">Sabhi Tenants</a>
+        <a href="{% url 'tenant_edit' tenant.pk %}" class="btn btn-outline-primary">Edit</a>
+        {% if tenant.is_active %}
+            <a href="{% url 'tenant_vacate' tenant.pk %}" class="btn btn-warning">Room khali karo</a>
+        {% endif %}
+        <a href="{% url 'tenant_delete' tenant.pk %}" class="btn btn-outline-danger">Delete</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-primary shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase small mb-1">Total Kiraya (Due)</h6>
+                <p class="fs-4 fw-bold text-primary mb-0">₹{{ total_due }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-success shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase small mb-1">Total Diya</h6>
+                <p class="fs-4 fw-bold text-success mb-0">₹{{ total_paid }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-danger shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase small mb-1">Total Baaki</h6>
+                <p class="fs-4 fw-bold text-danger mb-0">₹{{ total_balance }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-info shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="text-muted text-uppercase small mb-1">Security Deposit</h6>
+                <p class="fs-4 fw-bold text-info-emphasis mb-0">₹{{ tenant.security_deposit }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-0">Tenant, Agreement &amp; Document Details</h2>
+    </div>
+    <div class="card-body">
+        <div class="row g-3 small">
+            <div class="col-md-4"><strong>Phone:</strong> {{ tenant.phone }}</div>
+            <div class="col-md-4"><strong>Mahine ka Kiraya:</strong> ₹{{ tenant.monthly_rent }}</div>
+            <div class="col-md-4"><strong>Due Tareekh:</strong> Har mahine {{ tenant.rent_due_day }} tareekh</div>
+            <div class="col-md-4"><strong>Move-in Tareekh:</strong> {{ tenant.move_in_date|date:"d M Y" }}</div>
+            <div class="col-md-4"><strong>Agreement Shuru:</strong> {{ tenant.agreement_start_date|date:"d M Y"|default:"-" }}</div>
+            <div class="col-md-4"><strong>Agreement Khatam:</strong> {{ tenant.agreement_end_date|date:"d M Y"|default:"-" }}</div>
+            <div class="col-md-4">
+                <strong>Aadhaar / ID Document:</strong>
+                {% if tenant.aadhaar_document %}
+                    <a href="{% url 'tenant_aadhaar' tenant.pk %}" target="_blank">Document Dekhein</a>
+                {% else %}
+                    Upload nahi hua
+                {% endif %}
+            </div>
+            {% if not tenant.is_active or tenant.move_out_date %}
+                <div class="col-md-4"><strong>Move-out Tareekh:</strong> {{ tenant.move_out_date|date:"d M Y"|default:"-" }}</div>
+                <div class="col-md-12"><strong>Deposit Settlement Note:</strong> {{ tenant.deposit_settlement_note|default:"-" }}</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-0">Mahine-dar-Mahine Payment History</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Mahina</th>
+                    <th>Receipt No.</th>
+                    <th>Due (Rent + Bijli + Late)</th>
+                    <th>Diya</th>
+                    <th>Baaki</th>
+                    <th>Status</th>
+                    <th>Installments</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in payments %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ payment.month|date:"F Y" }}</div>
+                            <div class="small {{ payment.due_label_class }}">{{ payment.due_label }}</div>
+                        </td>
+                        <td class="small">{{ payment.receipt_number }}</td>
+                        <td>
+                            <div>₹{{ payment.amount_due }}</div>
+                            <div class="small text-muted">
+                                ₹{{ payment.base_rent }}
+                                {% if payment.electricity_amount > 0 %} + ₹{{ payment.electricity_amount }} bijli{% endif %}
+                                {% if payment.late_fee_applied > 0 %} + ₹{{ payment.late_fee_applied }} late{% endif %}
+                            </div>
+                        </td>
+                        <td class="text-success fw-semibold">₹{{ payment.amount_paid }}</td>
+                        <td class="text-danger fw-semibold">₹{{ payment.balance }}</td>
+                        <td>
+                            {% if payment.status == 'Paid' %}
+                                <span class="badge bg-success">Paid</span>
+                            {% elif payment.status == 'Overdue' %}
+                                <span class="badge bg-danger">Overdue</span>
+                            {% elif payment.status == 'Partial' %}
+                                <span class="badge bg-warning text-dark">Partial</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td class="small">
+                            {% for entry in payment.payment_entries.all %}
+                                <div>{{ entry.date|date:"d M" }}: ₹{{ entry.amount }} ({{ entry.mode }})</div>
+                            {% empty %}
+                                <span class="text-muted">-</span>
+                            {% endfor %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                {% if payment.status != 'Paid' %}
+                                    <a href="{% url 'take_payment' payment.pk %}" class="btn btn-sm btn-primary">Payment lo</a>
+                                    <a href="{{ payment.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success">Reminder bhejo</a>
+                                {% endif %}
+                                <a href="{% url 'receipt' payment.pk %}" class="btn btn-sm btn-outline-secondary">Receipt</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            Abhi is tenant ki koi payment history nahi hai.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Tenants List | Rent Tracker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h3 mb-0">Tenants Ki List</h1>
+    <div class="d-flex gap-2">
+        <a href="{% url 'property_add' %}" class="btn btn-outline-primary">+ Property Jodo</a>
+        <a href="{% url 'tenant_add' %}" class="btn btn-primary">+ Naya Tenant Jodo</a>
+    </div>
+</div>
+
+<form method="get" class="card card-body shadow-sm mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-5">
+            <label for="q" class="form-label">Search (Naam, Room, ya Phone)</label>
+            <input type="text" id="q" name="q" class="form-control" value="{{ q }}" placeholder="Jaise: Ramesh, 101, 9876...">
+        </div>
+        <div class="col-md-4">
+            <label for="property" class="form-label">Property Filter</label>
+            <select id="property" name="property" class="form-select">
+                <option value="">Sabhi Properties</option>
+                {% for prop in properties %}
+                    <option value="{{ prop.pk }}" {% if selected_property == prop.pk|stringformat:"s" %}selected{% endif %}>
+                        {{ prop.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-dark flex-grow-1">Khojo</button>
+            <a href="{% url 'tenant_list' %}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Naam</th>
+                    <th>Property</th>
+                    <th>Room No.</th>
+                    <th>Phone</th>
+                    <th>Kiraya</th>
+                    <th>Deposit</th>
+                    <th>Agreement End</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tenant in tenants %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'tenant_detail' tenant.pk %}" class="fw-semibold text-decoration-none">{{ tenant.name }}</a>
+                        </td>
+                        <td>{{ tenant.property.name }}</td>
+                        <td>{{ tenant.room_no }}</td>
+                        <td>{{ tenant.phone }}</td>
+                        <td>₹{{ tenant.monthly_rent }}</td>
+                        <td>₹{{ tenant.security_deposit }}</td>
+                        <td>{{ tenant.agreement_end_date|date:"d M Y"|default:"-" }}</td>
+                        <td>
+                            {% if tenant.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Vacated</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                <a href="{% url 'tenant_detail' tenant.pk %}" class="btn btn-sm btn-outline-dark">Detail</a>
+                                <a href="{% url 'tenant_edit' tenant.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                                {% if tenant.is_active %}
+                                    <a href="{% url 'tenant_vacate' tenant.pk %}" class="btn btn-sm btn-outline-warning">Room khali karo</a>
+                                {% endif %}
+                                <a href="{% url 'tenant_delete' tenant.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-muted">
+                            Koi tenant nahi mila.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if page_obj.has_other_pages %}
+    <nav aria-label="Tenants pagination" class="mt-4">
+        <ul class="pagination justify-content-center mb-0">
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if selected_property %}&property={{ selected_property }}{% endif %}">Pichla</a>
+                </li>
+            {% endif %}
+            <li class="page-item disabled">
+                <span class="page-link">Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            </li>
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}{% if selected_property %}&property={{ selected_property }}{% endif %}">Agla</a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+{% endif %}
+{% endblock %}
